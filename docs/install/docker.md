@@ -65,6 +65,8 @@ Optional env vars:
 - `OPENCLAW_HOME_VOLUME` — persist `/home/node` in a named volume
 - `OPENCLAW_SANDBOX` — opt in to Docker gateway sandbox bootstrap. Only explicit truthy values enable it: `1`, `true`, `yes`, `on`
 - `OPENCLAW_INSTALL_DOCKER_CLI` — build arg passthrough for local image builds (`1` installs Docker CLI in the image). `docker-setup.sh` sets this automatically when `OPENCLAW_SANDBOX=1` for local builds.
+- `OPENCLAW_INSTALL_WAVS_TOOLCHAIN` — build arg passthrough for local image builds (`1` installs the WAVS WASM build toolchain: Rust, `cargo-component`, `wasm-tools`, `wkg`, and Foundry). Adds ~2GB to the image. Enables the agent to compile WASM components, inspect binaries, and interact with EVM chains directly.
+- `OPENCLAW_RUST_VERSION` — pin the Rust toolchain version installed by `OPENCLAW_INSTALL_WAVS_TOOLCHAIN` (default: `1.87.0`).
 - `OPENCLAW_DOCKER_SOCKET` — override Docker socket path (default: `DOCKER_HOST=unix://...` path, else `/var/run/docker.sock`)
 - `OPENCLAW_ALLOW_INSECURE_PRIVATE_WS=1` — break-glass: allow trusted private-network
   `ws://` targets for CLI/onboarding client paths (default is loopback-only)

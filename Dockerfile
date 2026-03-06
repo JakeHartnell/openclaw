@@ -110,6 +110,37 @@ RUN if [ -n "$OPENCLAW_INSTALL_DOCKER_CLI" ]; then \
       rm -rf /var/lib/apt/lists/* /var/cache/apt/archives/*; \
     fi
 
+# Optionally install Rust + WAVS WASM build toolchain.
+# Build with: docker build --build-arg OPENCLAW_INSTALL_WAVS_TOOLCHAIN=1 ...
+# Adds ~2GB (Rust stdlib + WASM target + cargo tools + Foundry).
+# Enables agents to build WASM components (cargo-component), inspect binaries
+# (wasm-tools), interact with WIT registries (wkg), and deploy contracts (forge/cast).
+ARG OPENCLAW_INSTALL_WAVS_TOOLCHAIN=""
+ARG OPENCLAW_RUST_VERSION="1.87.0"
+RUN if [ -n "$OPENCLAW_INSTALL_WAVS_TOOLCHAIN" ]; then \
+      apt-get update && \
+      DEBIAN_FRONTEND=noninteractive apt-get install -y --no-install-recommends \
+        build-essential pkg-config libssl-dev curl git && \
+      apt-get clean && rm -rf /var/lib/apt/lists/* /var/cache/apt/archives/*; \
+    fi
+
+ENV RUSTUP_HOME=/home/node/.rustup
+ENV CARGO_HOME=/home/node/.cargo
+ENV PATH="/home/node/.cargo/bin:/home/node/.foundry/bin:${PATH}"
+
+USER node
+RUN if [ -n "$OPENCLAW_INSTALL_WAVS_TOOLCHAIN" ]; then \
+      curl --proto '=https' --tlsv1.2 -sSf https://sh.rustup.rs | \
+        sh -s -- -y --no-modify-path --default-toolchain ${OPENCLAW_RUST_VERSION} && \
+      rustup target add wasm32-wasip2 && \
+      cargo install cargo-binstall --locked && \
+      cargo binstall cargo-component wasm-tools wkg --locked --no-confirm && \
+      wkg config --default-registry wa.dev && \
+      curl -L https://foundry.paradigm.xyz | bash && \
+      /home/node/.foundry/bin/foundryup; \
+    fi
+USER root
+
 USER node
 COPY --chown=node:node . .
 # Normalize copied plugin/agent paths so plugin safety checks do not reject
