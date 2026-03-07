@@ -110,13 +110,24 @@ RUN if [ -n "$OPENCLAW_INSTALL_DOCKER_CLI" ]; then \
       rm -rf /var/lib/apt/lists/* /var/cache/apt/archives/*; \
     fi
 
+# Install git and GitHub CLI (gh) — always included for agent use.
+RUN curl -fsSL https://cli.github.com/packages/githubcli-archive-keyring.gpg \
+      -o /usr/share/keyrings/githubcli-archive-keyring.gpg \
+ && chmod go+r /usr/share/keyrings/githubcli-archive-keyring.gpg \
+ && printf 'deb [arch=%s signed-by=/usr/share/keyrings/githubcli-archive-keyring.gpg] https://cli.github.com/packages stable main\n' \
+      "$(dpkg --print-architecture)" > /etc/apt/sources.list.d/github-cli.list \
+ && apt-get update \
+ && DEBIAN_FRONTEND=noninteractive apt-get install -y --no-install-recommends gh git \
+ && apt-get clean \
+ && rm -rf /var/lib/apt/lists/* /var/cache/apt/archives/*
+
 # Optionally install Rust + WAVS WASM build toolchain.
 # Build with: docker build --build-arg OPENCLAW_INSTALL_WAVS_TOOLCHAIN=1 ...
 # Adds ~2GB (Rust stdlib + WASM target + cargo tools + Foundry).
 # Enables agents to build WASM components (cargo-component), inspect binaries
 # (wasm-tools), interact with WIT registries (wkg), and deploy contracts (forge/cast).
 ARG OPENCLAW_INSTALL_WAVS_TOOLCHAIN=""
-ARG OPENCLAW_RUST_VERSION="1.87.0"
+ARG OPENCLAW_RUST_VERSION="1.92.0"
 RUN if [ -n "$OPENCLAW_INSTALL_WAVS_TOOLCHAIN" ]; then \
       apt-get update && \
       DEBIAN_FRONTEND=noninteractive apt-get install -y --no-install-recommends \
